@@ -1,0 +1,50 @@
+# 编译产物
+/bin/
+/gateway/gateway
+/gateway/gateway.exe
+/mgw
+*.exe
+*.dll
+*.so
+*.dylib
+
+# 测试和性能分析
+*.test
+*.out
+*.prof
+*.coverprofile
+coverage.*
+
+# Go 工作区
+go.work
+go.work.sum
+
+# 控制台。编译结果 dist/client 会嵌入网关，需要提交
+node_modules/
+/web/console/dist/server/
+/web/console/.tanstack/
+*.tsbuildinfo
+.pnpm-store/
+
+# 本机数据、环境变量和密钥
+/.dev/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# 日志和临时文件
+*.log
+*.tmp
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+*~
+
+# 操作系统
+.DS_Store
+Thumbs.db
