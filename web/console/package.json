@@ -1,0 +1,36 @@
+{
+  "name": "console",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build && vite build --config vite.gate.ts && node scripts/stamp.ts",
+    "check": "tsc --noEmit",
+    "icon": "node scripts/icon.ts",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.2",
+    "lucide-react": "1.95.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "tw-animate-css": "1.5.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.5"
+  }
+}
