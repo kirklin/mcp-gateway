@@ -2,13 +2,12 @@
 
 把已有的 HTTP、gRPC 接口变成智能体（AI agent）能用的 MCP 工具。
 
-```mermaid
-flowchart LR
-  client["智能体、MCP 客户端"] -->|MCP| gateway["MCP 网关<br/>认证、授权、限流、确认、日志"]
-  gateway --> http["HTTP 接口"]
-  gateway --> grpc["gRPC 服务"]
-  gateway --> mcp["MCP Server"]
-```
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/gateway-dark-phone.svg">
+  <source media="(max-width: 600px)" srcset="docs/images/gateway-light-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gateway-dark.svg">
+  <img src="docs/images/gateway-light.svg" width="100%" alt="一次发布服务的调用从智能体出发，依次经过网关的认证、授权、限流、凭证和确认，到达 HTTP 接口。没有权限的调用在授权时被拒绝。MCP Server 和 gRPC 服务的调用经过同样的流程">
+</picture>
 
 ## 特性
 

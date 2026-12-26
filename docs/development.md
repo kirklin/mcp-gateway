@@ -23,6 +23,7 @@
 | [cmd/mgw](../cmd/mgw) | 命令行工具 |
 | [internal](../internal) | 示例订单服务、测试使用的模拟 IdP |
 | [deploy](../deploy) | 反向代理、Kubernetes 和告警的配置 |
+| [docs/images](images) | README 的图片和生成图片的程序 |
 
 ## 测试
 
