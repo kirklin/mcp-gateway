@@ -1,0 +1,45 @@
+# Prometheus 告警规则。
+groups:
+  - name: mcp-gateway
+    rules:
+      - alert: MCP 网关没有运行中的副本
+        expr: absent(mcp_release_info)
+        for: 2m
+        labels: {severity: critical}
+
+      - alert: 工具调用大量失败
+        # failed 为上游出错或超时，broken 为已熔断。不包括无权限和参数错误
+        expr: |
+          sum by (server, tool) (rate(mcp_calls_total{outcome=~"failed|broken"}[5m]))
+            / sum by (server, tool) (rate(mcp_calls_total[5m])) > 0.2
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.server }} 的 {{ $labels.tool }} 有 {{ $value | humanizePercentage }} 的调用失败"
+
+      - alert: 各副本的线上版本不一致
+        expr: count(count by (version) (mcp_release_info)) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: 发布后应在几秒内一致，请检查各副本与数据库的连接
+
+      - alert: 上游服务的部分地址不可用
+        # 不包括只有一个地址的服务，其故障由“工具调用大量失败”覆盖
+        expr: max by (host) (mcp_backend_addresses{state="out"}) > 0
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.host }} 有 {{ $value }} 个地址连续出错，请求已转发至其他地址"
+
+      - alert: 调用日志写入数据库失败
+        expr: increase(mcp_audit_logged_total[10m]) > 0 or mcp_audit_waiting > 5000
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: 日志没有丢失，已改为写入网关的标准错误
+
+      - alert: 数据库连接即将耗尽
+        expr: mcp_db_connections_busy / mcp_db_connections_max > 0.9
+        for: 5m
+        labels: {severity: warning}

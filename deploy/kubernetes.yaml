@@ -1,0 +1,204 @@
+# Kubernetes 部署配置。管理端和数据面分开部署，数据面自动扩容。
+#
+# 部署前：
+#   1. 准备一个 Postgres，编码为 UTF8。表结构由网关自动创建
+#   2. 将 mcp.example.com 和镜像地址替换为实际的值
+#   3. 创建 Secret。请另外备份 GATEWAY_SECRETS，丢失后，已保存的凭证无法恢复：
+#      kubectl create secret generic mcp-gateway \
+#        --from-literal=DATABASE_URL=postgres://… \
+#        --from-literal=GATEWAY_SECRETS="$(openssl rand -base64 32)" \
+#        --from-literal=ADMIN_PASSWORD=…
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-gateway
+data:
+  BASE_URL: https://mcp.example.com
+  IP_HEADER: X-Forwarded-For
+  SNAPSHOT: /data/snapshot
+  # 企业 SSO。OIDC_CLIENT_SECRET 保存在上面的 Secret 中
+  # OIDC_ISSUER: https://sso.example.com/realms/main
+  # OIDC_CLIENT_ID: mcp-gateway
+  # OIDC_ROLE_MAP: platform=admin,dev=viewer
+  # 服务网格的 Sidecar 代理地址
+  # MESH_ADDR: 127.0.0.1:15001
+---
+# 数据面：处理工具调用
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-gateway-data
+  labels: {app: mcp-gateway, role: data}
+spec:
+  # 副本数由文件末尾的 HorizontalPodAutoscaler 控制
+  selector:
+    matchLabels: {app: mcp-gateway, role: data}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app: mcp-gateway, role: data}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9090"}
+    spec:
+      terminationGracePeriodSeconds: 45 # 需要大于 DRAIN_SECONDS 加30秒
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: mcp-gateway, role: data}
+      containers:
+        - name: gateway
+          image: registry.example.com/mcp-gateway:1.0.0
+          args: [serve, -role, data]
+          envFrom:
+            - configMapRef: {name: mcp-gateway}
+            - secretRef: {name: mcp-gateway}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: ops, containerPort: 9090}
+          # 首次启动需要创建表结构，耗时较长
+          startupProbe:
+            httpGet: {path: /readyz, port: ops}
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+            periodSeconds: 2
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - {name: data, emptyDir: {}}
+---
+# 管理端：登录、控制台、定时同步、服务发现
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-gateway-control
+  labels: {app: mcp-gateway, role: control}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: mcp-gateway, role: control}
+  template:
+    metadata:
+      labels: {app: mcp-gateway, role: control}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9090"}
+    spec:
+      terminationGracePeriodSeconds: 45
+      # 使用 Kubernetes 服务发现时，先部署 kubernetes-discovery.yaml，再将 false 改为 true，并取消下一行的注释
+      automountServiceAccountToken: false
+      # serviceAccountName: mcp-gateway-discovery
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gateway
+          image: registry.example.com/mcp-gateway:1.0.0
+          args: [serve, -role, control]
+          envFrom:
+            - configMapRef: {name: mcp-gateway}
+            - secretRef: {name: mcp-gateway}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: ops, containerPort: 9090}
+          startupProbe:
+            httpGet: {path: /readyz, port: ops}
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+            periodSeconds: 2
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - {name: data, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-gateway-data
+spec:
+  selector: {app: mcp-gateway, role: data}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-gateway-control
+spec:
+  selector: {app: mcp-gateway, role: control}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# 以下路径由管理端处理，其余路径由数据面处理。
+# 使用 Gateway API 时，按相同的规则配置 HTTPRoute。
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mcp-gateway
+spec:
+  tls:
+    - hosts: [mcp.example.com]
+      secretName: mcp-gateway-tls
+  rules:
+    - host: mcp.example.com
+      http:
+        paths:
+          - {path: /, pathType: Exact, backend: &control {service: {name: mcp-gateway-control, port: {name: http}}}}
+          - {path: /api, pathType: Prefix, backend: *control}
+          - {path: /console, pathType: Prefix, backend: *control}
+          - {path: /login, pathType: Prefix, backend: *control}
+          - {path: /logout, pathType: Prefix, backend: *control}
+          - {path: /oauth, pathType: Prefix, backend: *control}
+          - {path: /connect, pathType: Prefix, backend: *control}
+          - {path: /confirm, pathType: Prefix, backend: *control}
+          - {path: /.well-known, pathType: Prefix, backend: *control}
+          - {path: /.well-known/oauth-protected-resource, pathType: Prefix, backend: &data {service: {name: mcp-gateway-data, port: {name: http}}}}
+          - {path: /, pathType: Prefix, backend: *data}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: mcp-gateway-data
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: mcp-gateway-data}
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 60}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mcp-gateway-data
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels: {app: mcp-gateway, role: data}

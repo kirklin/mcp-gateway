@@ -1,0 +1,47 @@
+# Kubernetes 服务发现所需的权限。网关只能读取 Service 列表，不能读取或修改其他资源。
+#
+# 步骤：
+#   1. 部署本文件。网关不在 default 命名空间时，先修改下面的 namespace
+#   2. 在 kubernetes.yaml 的管理端部分，按注释启用 automountServiceAccountToken 和 serviceAccountName
+#   3. 在控制台的「服务发现」中添加发现源，类型选择 Kubernetes
+#   4. 在需要接入的 Service 上添加标签 mcp-gateway/expose=true，示例见文件末尾
+#
+# 仅允许访问部分命名空间时，将 ClusterRole 和 ClusterRoleBinding 替换为各命名空间中的
+# Role 和 RoleBinding，并在发现源中填写这些命名空间。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mcp-gateway-discovery
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mcp-gateway-discovery
+rules:
+  - {apiGroups: [""], resources: [services], verbs: [list]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mcp-gateway-discovery
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mcp-gateway-discovery}
+subjects:
+  - {kind: ServiceAccount, name: mcp-gateway-discovery, namespace: default}
+
+# 接入服务的示例，注解均为可选：
+#
+#   apiVersion: v1
+#   kind: Service
+#   metadata:
+#     name: orders
+#     labels:
+#       mcp-gateway/expose: "true"
+#     annotations:
+#       mcp-gateway/protocol: http            # http、grpc 或 mcp，默认根据端口名称判断
+#       mcp-gateway/port: http                # 有多个端口时，填写端口的名称或端口号
+#       mcp-gateway/path: /openapi.json       # 接口定义的路径。MCP Server 填写端点的路径，默认为 /mcp
+#       mcp-gateway/base-path: /v1            # 调用接口时的路径前缀
+#       mcp-gateway/tls: "true"               # 使用 TLS 连接
+#       mcp-gateway/name: 订单服务             # 默认与 Service 同名
+#       mcp-gateway/owners: role:team-orders  # 负责人，用逗号分隔
+#       mcp-gateway/description: 查询订单和退款
