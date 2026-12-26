@@ -1,0 +1,1 @@
+import{N as e,qn as t}from"./index-EvkpszwR.js";var n=t(),r=({p:t})=>t.more&&n.jsx(`p`,{className:`flex justify-center border-t p-2`,children:n.jsx(e,{variant:`outline`,size:`sm`,disabled:t.busy,run:t.next,children:`加载更多`})});export{r as t};

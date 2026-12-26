@@ -1,0 +1,1 @@
+import{Hn as e,Xt as t,k as n,qn as r}from"./index-EvkpszwR.js";var i=r(),a=()=>i.jsx(n,{action:i.jsx(t,{variant:`outline`,render:i.jsx(e,{to:`/discoveries`}),children:`返回列表`}),children:`该发现源不存在`});export{a as notFoundComponent};

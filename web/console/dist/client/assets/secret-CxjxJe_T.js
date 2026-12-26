@@ -1,0 +1,1 @@
+var e=null,t=(t,n)=>{e=n?{id:t,secret:n}:null};function n(t){let n=e?.id===t?e.secret:``;return e=null,n}export{n,t};

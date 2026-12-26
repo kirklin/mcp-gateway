@@ -1,0 +1,1 @@
+import{Hn as e,Xt as t,k as n,qn as r}from"./index-EvkpszwR.js";var i=r(),a=()=>i.jsx(n,{action:i.jsx(t,{variant:`outline`,render:i.jsx(e,{to:`/agents`}),children:`返回列表`}),children:`该智能体不存在`});export{a as notFoundComponent};

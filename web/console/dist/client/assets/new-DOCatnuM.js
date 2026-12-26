@@ -1,0 +1,1 @@
+import{t as e}from"./agent-form-CtmEwp8y.js";import{A as t,lt as n,p as r,qn as i}from"./index-EvkpszwR.js";import{t as a}from"./secret-CxjxJe_T.js";var o=i();function s(){let i=r.useNavigate();return o.jsx(t,{title:`注册智能体`,narrow:!0,children:o.jsx(e,{saved:async(e,t)=>{a(e,t),n(`已注册`),await i({to:`/agents/$id`,params:{id:e}})}})})}export{s as component};

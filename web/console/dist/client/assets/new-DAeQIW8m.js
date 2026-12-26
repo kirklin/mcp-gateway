@@ -1,0 +1,1 @@
+import{t as e}from"./credential-form-t4rm6QJd.js";import{A as t,qn as n}from"./index-EvkpszwR.js";var r=n(),i=()=>r.jsx(t,{title:`添加凭证`,narrow:!0,children:r.jsx(e,{})});export{i as component};

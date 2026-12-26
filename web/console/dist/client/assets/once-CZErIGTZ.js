@@ -1,0 +1,1 @@
+import{H as e,R as t,qn as n}from"./index-EvkpszwR.js";var r=n(),i=({title:n,text:i,children:a})=>r.jsxs(e,{kind:`good`,children:[r.jsxs(`span`,{children:[n,`仅显示一次，请立即保存。`]}),r.jsx(`div`,{className:`text-foreground`,children:r.jsx(t,{label:`密钥`,text:i})}),a&&r.jsx(`span`,{className:`text-xs`,children:a})]});export{i as t};

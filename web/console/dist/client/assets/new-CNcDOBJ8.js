@@ -1,0 +1,1 @@
+import{A as e,H as t,qn as n,r}from"./index-EvkpszwR.js";import{n as i}from"./source-form-D6pQ9i4w.js";var a=n();function o(){let{creds:n,found:o}=r.useLoaderData();return a.jsxs(e,{title:`添加上游服务`,narrow:!0,text:`预览生成的工具，确认后添加。`,children:[o?.error&&a.jsxs(t,{kind:`warn`,children:[`上次添加失败：`,o.error,`。`]}),a.jsx(i,{creds:n,found:o},o?.id)]})}export{o as component};
