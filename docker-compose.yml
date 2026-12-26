@@ -1,0 +1,59 @@
+# 单台机器的部署配置，包含数据库、网关和自动申请证书的反向代理。
+# 步骤见 docs/operations.md
+name: mcp-gateway
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mcp_gateway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中填写}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    volumes:
+      - db:/var/lib/postgresql # 18之前的版本为 /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d mcp_gateway"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  gateway:
+    build:
+      context: .
+      args:
+        GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://postgres@db:5432/mcp_gateway
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BASE_URL: https://${DOMAIN:?请在 .env 中填写}
+      IP_HEADER: X-Forwarded-For
+      SNAPSHOT: /data/snapshot
+    volumes:
+      - data:/data
+    stop_grace_period: 45s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [gateway]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+
+volumes:
+  db:
+  data:
+  certs:
