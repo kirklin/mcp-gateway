@@ -1,0 +1,16 @@
+{{template "gate" "登录"}}
+<h1>登录</h1>
+{{if .Client}}<p class="lead">登录后，继续为客户端授权。</p>
+{{end}}{{if .Error}}<p class="note bad" role="alert">{{.Error}}</p>{{end}}
+{{if .Company}}<a class="button primary" href="/login/company?next={{.Next}}">使用企业 SSO 登录</a>
+<p class="or">或使用本地账号</p>{{end}}
+<form method="post" action="/login" class="form">
+<input type="hidden" name="next" value="{{.Next}}">
+<div class="field"><label for="name">用户名</label><input id="name" name="name" value="{{.Name}}" autocomplete="username" autocapitalize="none" spellcheck="false"{{if not .Name}} autofocus{{end}}></div>
+<div class="field"><label for="password">密码</label><input id="password" name="password" type="password" autocomplete="current-password"{{if .Name}} autofocus{{end}}></div>
+<button class="button{{if not .Company}} primary{{end}}">登录</button>
+</form>
+{{if .SignUp}}<p class="switch">没有账号？<a href="/login/signup?next={{.Next}}" data-swap>注册</a></p>{{end}}
+</div>
+<p class="fine">忘记密码时，请联系管理员重置。</p>
+{{template "gate-end"}}

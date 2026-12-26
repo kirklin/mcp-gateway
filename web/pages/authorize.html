@@ -1,0 +1,16 @@
+{{template "head"}}
+<h1>「{{.Client}}」请求访问 MCP 网关</h1>
+<p>允许后，该客户端可以代表你调用{{if .All}}你有权限的<b>全部工具</b>{{else}} <b>{{.Server}}</b> 中你有权限的工具{{end}}，有效期30天。可随时在「个人中心」中吊销。</p>
+<dl class="facts">
+<dt>当前账号</dt><dd>{{.User}}</dd>
+<dt>授权对象</dt><dd>{{.Target}}</dd>
+{{if .Site}}<dt>注册信息</dt><dd>{{.Site}}</dd>{{end}}
+{{if .Registered}}<dt>注册信息</dt><dd>已由管理员注册，名称为 @{{.ID}}</dd>{{end}}
+</dl>
+<p class="note">{{if not .Registered}}客户端名称为自行声明，未经验证。{{end}}如非本人操作，请拒绝。</p>
+<form method="post" action="/oauth/authorize" class="buttons">
+<input type="hidden" name="request" value="{{.Request}}">
+<button class="button primary" name="answer" value="yes">允许</button>
+<button class="button" name="answer" value="no">拒绝</button>
+</form>
+{{template "foot"}}

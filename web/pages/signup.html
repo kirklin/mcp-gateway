@@ -1,0 +1,24 @@
+{{template "gate" "注册"}}
+{{if .Done}}<h1>已提交</h1>
+<p class="lead">管理员审核通过后，即可登录。</p>
+<ol class="steps">
+<li class="done">提交注册信息<small>用户名：{{.Name}}</small></li>
+<li class="now">等待管理员审核</li>
+<li>登录</li>
+</ol>
+<a class="button" href="/login?next={{.Next}}" data-swap>返回登录</a>
+</div>
+<p class="fine">如需尽快处理，请直接联系管理员。</p>
+{{else}}<h1>注册</h1>
+<p class="lead">提交后，需由管理员审核。</p>
+{{if .Error}}<p class="note bad" role="alert">{{.Error}}</p>{{end}}
+<form method="post" action="/login/signup" class="form">
+<input type="hidden" name="next" value="{{.Next}}">
+<div class="field"><label for="name">用户名</label><input id="name" name="name" value="{{.Name}}" maxlength="200" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus aria-describedby="name-hint"><small id="name-hint">登录时使用，不区分大小写。建议使用企业邮箱。</small></div>
+<div class="field"><label for="note">姓名和部门</label><input id="note" name="note" value="{{.Note}}" maxlength="60" autocomplete="name" placeholder="例如：张三，支付平台组"></div>
+<div class="field"><label for="password">密码</label><input id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-hint"><small id="password-hint">至少10个字符。</small></div>
+<button class="button primary">注册</button>
+</form>
+<p class="switch">已有账号？<a href="/login?next={{.Next}}" data-swap>登录</a></p>
+</div>
+{{end}}{{template "gate-end"}}

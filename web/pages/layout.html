@@ -1,0 +1,31 @@
+{{define "top"}}{{$at := assets}}<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .}}{{.}} - {{end}}MCP 网关</title>
+<link rel="icon" href="{{$at.Icon}}">
+<link rel="stylesheet" href="{{$at.Style}}">
+{{end}}
+{{define "brand"}}{{$at := assets}}<p class="brand"><img src="{{$at.Icon}}" alt="" width="24" height="24"> MCP 网关</p>{{end}}
+
+{{define "head"}}{{template "top"}}</head>
+<body>
+<main class="sheet">
+{{template "brand"}}{{end}}
+{{define "foot"}}</main>
+</body>
+</html>{{end}}
+
+{{define "gate"}}{{template "top" .}}<script type="module" src="{{assets.Gate}}"></script>
+</head>
+<body class="gate">
+<main>
+{{template "brand"}}
+<div class="gate-body">{{end}}
+{{define "gate-end"}}</main>
+<aside class="gate-art" aria-hidden="true">
+<canvas></canvas>
+</aside>
+</body>
+</html>{{end}}

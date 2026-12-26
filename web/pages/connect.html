@@ -1,0 +1,13 @@
+{{template "head"}}
+<h1>授权使用"{{.Name}}"</h1>
+<p>调用该服务前，需先完成 OAuth 授权。授权仅对当前账号生效。</p>
+<dl class="facts">
+<dt>当前账号</dt><dd>{{.User}}</dd>
+<dt>目标主机</dt><dd>{{range $i, $h := .Hosts}}{{if $i}}、{{end}}{{$h}}{{end}}</dd>
+</dl>
+<p class="note">如非本人操作，请关闭此页面。</p>
+<form method="post" action="/connect" class="buttons">
+<input type="hidden" name="credential" value="{{.ID}}">
+<button class="button primary">去授权</button>
+</form>
+{{template "foot"}}
