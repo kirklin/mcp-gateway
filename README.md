@@ -1,30 +1,32 @@
-# MCP 网关
+# MCP Gateway
 
-把已有的 HTTP、gRPC 接口变成智能体（AI agent）能用的 MCP 工具。
+English | [简体中文](README.zh-CN.md)
+
+Turn your existing HTTP and gRPC APIs into MCP tools that AI agents can use.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/gateway-dark-phone.svg">
   <source media="(max-width: 600px)" srcset="docs/images/gateway-light-phone.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/gateway-dark.svg">
-  <img src="docs/images/gateway-light.svg" width="100%" alt="一次发布服务的调用从智能体出发，依次经过网关的认证、授权、限流、凭证和确认，到达 HTTP 接口。没有权限的调用在授权时被拒绝。MCP Server 和 gRPC 服务的调用经过同样的流程">
+  <img src="docs/images/gateway-light.svg" width="100%" alt="An agent's call to deploy a service passes through authentication, authorization, rate limits, credentials and confirmation before it reaches the HTTP API. A call without permission is denied at authorization. Calls to MCP servers and gRPC services take the same path.">
 </picture>
 
-## 特性
+## Features
 
-- **后端无需改造**：根据 OpenAPI、Swagger 或 gRPC 反射自动生成工具，也可以代理已有的 MCP Server。
-- **审核后发布**：工具经过安全扫描和人工审核才能上线。每个 MCP Server 单独发布，随时可以回滚。
-- **细粒度授权**：支持企业 SSO，可以按用户、角色和智能体授权，默认拒绝。
-- **凭证托管**：上游服务的凭证加密存储，不会发给客户端。
-- **写操作确认**：执行写操作前，先由用户本人确认。
-- **稳定可观测**：内置限流、熔断、负载均衡、响应脱敏、调用日志和监控指标。
+- **No backend changes**: Tools are generated from OpenAPI, Swagger or gRPC reflection. Existing MCP servers can be proxied too.
+- **Review before release**: Tools go live only after a security scan and human review. Each MCP server is released separately and can be rolled back at any time.
+- **Fine-grained access**: Company SSO, with access granted by user, role and agent. Everything is denied by default.
+- **Managed credentials**: Upstream credentials are stored encrypted and never sent to clients.
+- **Confirmed writes**: Users confirm write operations before they run.
+- **Reliable and observable**: Rate limits, circuit breaking, load balancing, response redaction, call logs and metrics are built in.
 
-网关是一个 Go 程序，只依赖 Postgres。
+The gateway is a single Go program that depends only on Postgres. The console and the documentation are in Chinese for now.
 
-## 快速开始
+## Quick start
 
-需要 Go 1.27。首次运行会下载依赖和一个本机使用的 Postgres，共约110MB。
+Requires Go 1.27. The first run downloads the dependencies and a local Postgres, about 110 MB in total.
 
-1. 下载代码并启动网关。终端会显示控制台的地址、用户名和密码。
+1. Get the code and start the gateway. The terminal prints the console URL (控制台), username (用户名) and password (密码).
 
    ```bash
    git clone https://github.com/kirklin/mcp-gateway.git
@@ -32,7 +34,7 @@
    go run ./cmd/gateway dev
    ```
 
-2. 将自带的示例订单服务添加到 Claude Code，并在浏览器中登录。
+2. Add the built-in demo order service to Claude Code, then log in from the browser.
 
    ```bash
    claude mcp add --transport http orders http://localhost:8080/orders/mcp
@@ -42,21 +44,21 @@
    claude mcp login orders
    ```
 
-3. 在 Claude Code 中输入「查询订单 A1002」，再输入「给这个订单退款5元」。退款是写操作，执行前会请你确认。
+3. In Claude Code, enter "Look up order A1002", then "Refund 5 yuan on this order". A refund is a write operation, so you are asked to confirm it before it runs.
 
-数据保存在 `.dev` 目录中，删除该目录即可重新开始。
+Data is stored in the `.dev` directory. Delete it to start over.
 
-## 文档
+## Documentation
 
-| 文档 | 内容 |
+| Document (in Chinese) | Contents |
 |---|---|
-| [使用指南](docs/guide.md) | 接入上游服务、审核和发布工具、设置访问策略 |
-| [接入客户端](docs/clients.md) | 连接 Claude Code 等客户端、注册智能体、使用命令行工具 `mgw` |
-| [部署与运维](docs/operations.md) | Docker Compose 和 Kubernetes 部署、配置、备份、升级 |
-| [设计](docs/design.md) | 架构、调用流程、安全机制和主要取舍 |
-| [开发](docs/development.md) | 目录结构、测试、修改控制台、增加后端协议 |
-| [限制与验证](docs/status.md) | 已知限制、验证范围和性能数据 |
+| [User guide](docs/guide.md) | Add upstream services, review and release tools, set access policies |
+| [Connect clients](docs/clients.md) | Connect Claude Code and other clients, register agents, use the `mgw` command-line tool |
+| [Deployment and operations](docs/operations.md) | Docker Compose and Kubernetes deployment, configuration, backups, upgrades |
+| [Design](docs/design.md) | Architecture, call flow, security mechanisms and main trade-offs |
+| [Development](docs/development.md) | Project layout, tests, console changes, adding backend protocols |
+| [Limits and verification](docs/status.md) | Known limits, what has been verified, performance figures |
 
-## 许可证
+## License
 
 [Apache-2.0](LICENSE)

@@ -1,7 +1,7 @@
 // 生成 README 的图片：把网关按处理顺序逐层展开，一次发布服务的调用从上到下穿过每一层。
 // 用法：node docs/images/gateway.mjs
+// 英文版给 README.md 用，文件名带 zh-CN 的给 README.zh-CN.md 用。
 import { writeFileSync } from "node:fs"
-
 
 const themes = {
   light: { text: "#1f2328", dim: "#59636e", line: "#afb8c1", faint: "#d1d9e0", top: "#ffffff", side: "#eef1f4", cell: "#e2e7ec", blue: "#0a7aff", solid: "#0a7aff", wash: "#e6f1ff", back: "#ffffff" },
@@ -19,17 +19,42 @@ const calls = [
 ]
 const row = 70
 const layers = [
-  { z: 0, name: "认证", note: "企业 SSO、OAuth", say: "alice，来自 Claude Code", face: "auth" },
-  { z: -66, name: "授权", note: "按用户、角色和智能体", say: "允许 deployService", also: "拒绝 deleteDatabase", face: "allow" },
-  { z: -132, name: "限流", note: "每个用户、每个工具", say: "本分钟第1次，上限10次", face: "limit" },
-  { z: -198, name: "凭证", note: "加密存储，不发给客户端", say: "附上发布平台的令牌", face: "key" },
-  { z: -264, name: "确认", note: "写操作由用户本人确认", say: "alice 已确认", face: "ask" },
+  { z: 0, face: "auth" },
+  { z: -66, face: "allow" },
+  { z: -132, face: "limit" },
+  { z: -198, face: "key" },
+  { z: -264, face: "ask" },
 ]
 const ground = -372
 const n = (v) => +v.toFixed(1)
 
-function draw(c, phone) {
-  const [ox, oy, W, H] = phone ? [238, 52, 552, 540] : [352, 52, 880, 540]
+// 图上的文字。每层依次是名称、说明、这次调用在这一层的结果，授权多一行被拒绝的调用。
+// wide 是名称里一个字的大约宽度，用来确定名称后面细线的起点；phone 是手机版的左边距、宽度和名称字号
+const texts = {
+  en: {
+    file: "", font: 'system-ui,-apple-system,"Segoe UI",sans-serif', wide: 8.8, phone: [282, 594, 20],
+    agent: ["Agents", "Claude Code, in-house agents", "Deploy web v1.4.2"],
+    auth: ["Authentication", "Company SSO, OAuth", "alice, via Claude Code"],
+    allow: ["Authorization", "By user, role and agent", "deployService allowed", "deleteDatabase denied"],
+    limit: ["Rate limits", "Per user and per tool", "Call 1 of 10 this minute"],
+    key: ["Credentials", "Encrypted, never sent to clients", "Deploy platform token added"],
+    ask: ["Confirmation", "Writes confirmed by the user", "Confirmed by alice"],
+    upstream: ["Upstream services", "No changes needed"],
+  },
+  zh: {
+    file: ".zh-CN", font: 'system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif', wide: 17, phone: [238, 552, 23],
+    agent: ["智能体", "Claude Code、自研智能体", "服务 web，发布 v1.4.2"],
+    auth: ["认证", "企业 SSO、OAuth", "alice，来自 Claude Code"],
+    allow: ["授权", "按用户、角色和智能体", "允许 deployService", "拒绝 deleteDatabase"],
+    limit: ["限流", "每个用户、每个工具", "本分钟第1次，上限10次"],
+    key: ["凭证", "加密存储，不发给客户端", "附上发布平台的令牌"],
+    ask: ["确认", "写操作由用户本人确认", "alice 已确认"],
+    upstream: ["上游服务", "无需改造"],
+  },
+}
+
+function draw(c, text, phone) {
+  const [ox, W, big] = phone ? text.phone : [352, 880, 17], [oy, H, left] = [52, 540, phone ? 8 : 20]
   const at = (x, y, z = 0) => [n(ox + (x - y) * kx), n(oy + (x + y) * ky - z)]
   const poly = (ps, close = "z") => "M" + ps.map((p) => p.join(" ")).join("L") + close
   const arc = (cx, cy, r, z, a0, a1, step) => { const o = []; for (let a = a0; a <= a1; a += step) o.push(at(cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180), z)); return o }
@@ -87,14 +112,14 @@ function draw(c, phone) {
   }
   // 从下往上画，上面的层自然盖住下面的
   for (let i = layers.length - 1; i >= 0; i--) {
-    const L = layers[i], up = i ? layers[i - 1].z - thick : 52, [body, over = ""] = [face[L.face](L.z)].flat()
+    const L = layers[i], [name, note, say, also] = text[L.face], up = i ? layers[i - 1].z - thick : 52, [body, over = ""] = [face[L.face](L.z)].flat()
     art += slab(0, 0, A, B, 16, L.z, thick) + body
     for (const k of calls) if (!k.denied || i < 2) art += beam(k, up, L.z, L.face === "allow" ? "" : "dot")
     art += over
     const [lx, ly] = at(0, B, L.z), [rx, ry] = at(A, 0, L.z)
-    words += `<text class="name" x="${phone ? 8 : 20}" y="${n(ly + 4)}">${L.name}</text>`
+    words += `<text class="name" x="${left}" y="${n(ly + 4)}">${name}</text>`
     if (phone) continue
-    words += `<path d="M66 ${n(ly - 2)}H${n(lx - 4)}" stroke="${c.faint}"/><text x="20" y="${n(ly + 23)}">${L.note}</text><path d="M${n(rx + 4)} ${ry}H${n(rx + 26)}" stroke="${c.blue}"/><text class="say" x="${n(rx + 34)}" y="${n(ry + 4.5)}">${L.say}</text>` + (L.also ? `<text x="${n(rx + 34)}" y="${n(ry + 23)}">${L.also}</text>` : "")
+    words += `<path d="M${n(left + name.length * text.wide + 12)} ${n(ly - 2)}H${n(lx - 4)}" stroke="${c.faint}"/><text x="${left}" y="${n(ly + 23)}">${note}</text><path d="M${n(rx + 4)} ${ry}H${n(rx + 26)}" stroke="${c.blue}"/><text class="say" x="${n(rx + 34)}" y="${n(ry + 4.5)}">${say}</text>` + (also ? `<text x="${n(rx + 34)}" y="${n(ry + 23)}">${also}</text>` : "")
   }
   // 工具名称
   for (const k of calls) {
@@ -102,22 +127,21 @@ function draw(c, phone) {
     words += `<rect x="${n(x - w / 2)}" y="${n(y - 23)}" width="${n(w)}" height="23" rx="11.5" fill="${k.main ? c.solid : c.back}" stroke="${k.main ? c.solid : c.line}"/><text class="tool${k.main ? " main" : ""}" x="${x}" y="${n(y - 7.3)}">${k.tool}</text>`
   }
   const top = at(calls[0].x, row, 52)[1], low = at(0, B, ground)[1] - 14
-  words += `<text class="name" x="${phone ? 8 : 20}" y="${n(top - 7)}">智能体</text><text class="name" x="${phone ? 8 : 20}" y="${n(low)}">上游服务</text>`
+  words += `<text class="name" x="${left}" y="${n(top - 7)}">${text.agent[0]}</text><text class="name" x="${left}" y="${n(low)}">${text.upstream[0]}</text>`
   if (!phone) {
     const main = calls.find((k) => k.main), [rx] = at(A, 0), py = n(at(main.x, row, 52)[1] - 11.5), by = n(at(main.x, row + 31, ground + 17)[1])
-    words += `<text x="20" y="${n(top + 12)}">Claude Code、自研智能体</text><text x="20" y="${n(low + 19)}">无需改造</text>`
-    words += `<path d="M${n(rx + 4)} ${py}H${n(rx + 26)}M${n(rx + 4)} ${by}H${n(rx + 26)}" stroke="${c.blue}"/><text class="say" x="${n(rx + 34)}" y="${n(py + 4.5)}">服务 web，发布 v1.4.2</text><text class="say mono" x="${n(rx + 34)}" y="${n(by + 4.5)}">POST /services/web/deploy</text>`
+    words += `<text x="${left}" y="${n(top + 12)}">${text.agent[1]}</text><text x="${left}" y="${n(low + 19)}">${text.upstream[1]}</text>`
+    words += `<path d="M${n(rx + 4)} ${py}H${n(rx + 26)}M${n(rx + 4)} ${by}H${n(rx + 26)}" stroke="${c.blue}"/><text class="say" x="${n(rx + 34)}" y="${n(py + 4.5)}">${text.agent[2]}</text><text class="say mono" x="${n(rx + 34)}" y="${n(by + 4.5)}">POST /services/web/deploy</text>`
   }
-  const size = phone ? 1.35 : 1
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" fill="none" stroke-linecap="round" stroke-linejoin="round">
-<style>text{font:13px system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:${c.dim}}.name{font-size:${n(17 * size)}px;font-weight:600;fill:${c.text}}.say{fill:${c.text}}.mono,.tool,.to{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}.tool{fill:${c.text}${phone ? ";font-size:14px" : ""}}.tool,.to{text-anchor:middle}.main{fill:#fff;font-weight:600}.to{font-size:14px;font-weight:600}.on{fill:${c.blue}}</style>
+<style>text{font:13px ${text.font};fill:${c.dim}}.name{font-size:${big}px;font-weight:600;fill:${c.text}}.say{fill:${c.text}}.mono,.tool,.to{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}.tool{fill:${c.text}${phone ? ";font-size:14px" : ""}}.tool,.to{text-anchor:middle}.main{fill:#fff;font-weight:600}.to{font-size:14px;font-weight:600}.on{fill:${c.blue}}</style>
 ${art}
 ${words}
 </svg>
 `
 }
 
-for (const [k, c] of Object.entries(themes)) {
-  writeFileSync(new URL(`gateway-${k}.svg`, import.meta.url), draw(c, false))
-  writeFileSync(new URL(`gateway-${k}-phone.svg`, import.meta.url), draw(c, true))
+for (const text of Object.values(texts)) for (const [k, c] of Object.entries(themes)) {
+  writeFileSync(new URL(`gateway-${k}${text.file}.svg`, import.meta.url), draw(c, text, false))
+  writeFileSync(new URL(`gateway-${k}-phone${text.file}.svg`, import.meta.url), draw(c, text, true))
 }
